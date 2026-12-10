@@ -1,6 +1,7 @@
 [project]
-name = "wk5-retry"
+name = "random-drinking-game"
 version = "0.1.0"
+description = "콘솔 술게임 사전 + Gemini AI 추천"
 requires-python = ">=3.12"
 dependencies = [
     "google-genai>=2.34.0",

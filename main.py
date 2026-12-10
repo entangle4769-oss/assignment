@@ -127,6 +127,8 @@ def ai_recommend(games, filters):
     print_game_detail(game)
     print(f"추천 이유: {reason}")
 
+GOODBYE = "\n랜덤 술게임 사전을 종료합니다. 즐거운 모임 되세요!"
+
 def main():
     filters = {"players": None, "category": None, "no_item_only": False}
     print("=" * 40)
@@ -134,6 +136,13 @@ def main():
     print(f"등록된 게임: {len(GAMES)}개")
     print("=" * 40)
 
+    # 메뉴든 검색어든 어느 입력 중에 Ctrl+C나 입력 끝(EOF)이 와도 정상 종료한다.
+    try:
+        menu_loop(filters)
+    except (EOFError, KeyboardInterrupt):
+        print(GOODBYE)
+
+def menu_loop(filters):
     while True:
         print("\n[메뉴]")
         print("1. 전체 목록 보기")
@@ -145,11 +154,7 @@ def main():
         print("7. AI 추천")
         print("8. 종료")
 
-        try:
-            choice = input("메뉴 번호를 입력하세요: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print("\n랜덤 술게임 사전을 종료합니다. 즐거운 모임 되세요!")
-            break
+        choice = input("메뉴 번호를 입력하세요: ").strip()
 
         if choice == "1":
             show_list(GAMES, filters)
@@ -166,7 +171,7 @@ def main():
         elif choice == "7":
             ai_recommend(GAMES, filters)
         elif choice == "8":
-            print("\n랜덤 술게임 사전을 종료합니다. 즐거운 모임 되세요!")
+            print(GOODBYE)
             break
         else:
             print("메뉴에 없는 번호이거나 잘못된 입력입니다. 다시 입력해 주세요.")

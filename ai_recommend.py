@@ -5,7 +5,7 @@ import os
 
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
@@ -52,6 +52,19 @@ def pick_game(response_text, games):
     return game, data.get("reason", "")
 
 
+def api_error_message(e):
+    """Gemini API 오류 코드를 사용자가 알아들을 수 있는 안내 문구로 바꾼다."""
+    if e.code == 429:
+        return "무료 사용 한도를 넘었습니다. 잠시 후 다시 시도해 주세요."
+    if e.code in (401, 403) or "API key" in (e.message or ""):
+        return "API 키가 올바르지 않습니다. .env의 GEMINI_API_KEY를 확인해 주세요."
+    if e.code == 404:
+        return "모델을 찾을 수 없습니다. GEMINI_MODEL 값을 확인해 주세요."
+    if e.code >= 500:
+        return "Gemini 서버에 일시적인 문제가 있습니다. 잠시 후 다시 시도해 주세요."
+    return f"API 호출에 실패했습니다. ({e.code} {e.status})"
+
+
 def get_client():
     load_dotenv()
     api_key = os.environ.get("GEMINI_API_KEY")
@@ -64,7 +77,7 @@ def recommend_by_ai(situation, games, client=None):
     """situation(자유 문장)과 후보 게임 목록을 보내 (게임, 이유)를 돌려받는다."""
     if client is None:
         client = get_client()
-    model = os.environ.get("WK5_MODEL", DEFAULT_MODEL)
+    model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
     try:
         response = client.models.generate_content(
             model=model,
@@ -75,6 +88,8 @@ def recommend_by_ai(situation, games, client=None):
                 response_json_schema=RESPONSE_SCHEMA,
             ),
         )
-    except Exception as e:  # API 오류와 네트워크 오류 모두 메뉴로 돌아가게 한다.
-        raise AiError(f"API 호출에 실패했습니다: {e}") from e
+    except errors.APIError as e:
+        raise AiError(api_error_message(e)) from e
+    except Exception as e:  # 네트워크 오류 등도 프로그램을 끝내지 않고 메뉴로 돌아가게 한다.
+        raise AiError(f"Gemini 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요. ({type(e).__name__})") from e
     return pick_game(response.text, games)
